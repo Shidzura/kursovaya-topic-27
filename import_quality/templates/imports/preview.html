@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Предпросмотр — {{ session.filename }}{% endblock %}
+{% block content %}
+{% set s = report.session %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{{ url_for('main.imports_list') }}">← Все импорты</a>
+    <h1>{{ s.filename }}</h1>
+    <p class="muted">
+      Сессия №{{ s.id }} · автор: {{ s.author }} · загружен {{ session.created_at.strftime('%d.%m.%Y %H:%M') if session.created_at else '—' }}
+      · <span class="badge status-{{ s.status }}">{{ s.status_title }}</span>
+    </p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-outline" href="{{ url_for('main.report', session_id=session.id) }}">Отчёт о качестве</a>
+    <a class="btn btn-outline" href="{{ url_for('main.export_errors', session_id=session.id) }}">Замечания CSV</a>
+    {% if current_user.is_admin and s.status == 'validated' and s.importable_rows > 0 %}
+      <form method="post" action="{{ url_for('main.commit_import', session_id=session.id) }}" class="inline-form" data-confirm="Импортировать корректные строки в реестр? Действие нельзя отменить.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-success">Подтвердить импорт ({{ s.importable_rows }})</button>
+      </form>
+    {% endif %}
+    {% if current_user.is_admin and s.status != 'committed' %}
+      <form method="post" action="{{ url_for('main.delete_import', session_id=session.id) }}" class="inline-form" data-confirm="Удалить сессию импорта вместе со строками и замечаниями?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-danger">Удалить</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if s.error_message %}
+  <div class="alert alert-danger"><strong>Файл не прошёл проверку формата:</strong> {{ s.error_message }}</div>
+{% endif %}
+
+<section class="stats-grid stats-grid-6">
+  <div class="stat-card"><span class="stat-label">Всего строк</span><span class="stat-value">{{ s.total_rows }}</span></div>
+  <div class="stat-card"><span class="stat-label">Корректные</span><span class="stat-value stat-success">{{ s.valid_rows }}</span></div>
+  <div class="stat-card"><span class="stat-label">Предупреждения</span><span class="stat-value stat-warning">{{ s.warning_rows }}</span></div>
+  <div class="stat-card"><span class="stat-label">Ошибки</span><span class="stat-value stat-danger">{{ s.error_rows }}</span></div>
+  <div class="stat-card"><span class="stat-label">Дубликаты</span><span class="stat-value stat-violet">{{ s.duplicate_rows }}</span></div>
+  <div class="stat-card"><span class="stat-label">Импортировано</span><span class="stat-value">{{ s.imported_rows }}</span></div>
+</section>
+
+{% if not current_user.is_admin and s.status == 'validated' %}
+  <div class="alert alert-info">Импорт подтверждает только администратор. Вы можете просмотреть замечания, скачать отчёт и передать файл на проверку.</div>
+{% endif %}
+
+<section class="card">
+  <div class="card-head"><h2>Найденные замечания</h2><span class="muted">Всего замечаний: {{ report.issues_total }}</span></div>
+  {% if report.issues %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Код</th><th>Поле</th><th>Тип</th><th>Сообщение</th><th>Строк</th></tr></thead>
+        <tbody>
+          {% for issue in report.issues %}
+            <tr>
+              <td><code>{{ issue.code }}</code></td>
+              <td>{{ issue.field }}</td>
+              <td><span class="badge severity-{{ issue.severity }}">{{ issue.severity_title }}</span></td>
+              <td>{{ issue.message }}</td>
+              <td><strong>{{ issue.count }}</strong></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">Замечаний нет — все строки корректны.</p>
+  {% endif %}
+</section>
+
+{% if report.duplicates %}
+<section class="card">
+  <div class="card-head"><h2>Дубликаты</h2><span class="muted">Найдено: {{ report.duplicates|length }}</span></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Строка</th><th>Клиент</th><th>Тип дубликата</th><th>Совпадение</th></tr></thead>
+      <tbody>
+        {% for d in report.duplicates %}
+          <tr>
+            <td>{{ d.row_number }}</td>
+            <td>{{ d.client_name or '—' }}</td>
+            <td><span class="badge severity-duplicate">{{ d.reason_title }}</span></td>
+            <td>
+              {% if d.reason == 'file' %}строка {{ d.existing_row_number }} этого же файла
+              {% else %}запись реестра №{{ d.existing_record_id }}{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="card-head">
+    <h2>Предварительный просмотр строк</h2>
+    <span class="muted">Показано {{ report.rows|length }} из {{ s.total_rows }}{% if s.total_rows > preview_limit %} (лимит предпросмотра — {{ preview_limit }}){% endif %}</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table table-rows">
+      <thead>
+        <tr><th>Стр.</th><th>Дата</th><th>Клиент</th><th>Телефон</th><th>Сумма</th><th>Статус оплаты</th><th>Статус</th><th>Замечания</th></tr>
+      </thead>
+      <tbody>
+        {% for r in report.rows %}
+          <tr class="row-{{ r.status }}">
+            <td>{{ r.row_number }}</td>
+            <td class="nowrap">{{ r.operation_date or '—' }}</td>
+            <td>{{ r.client_name or '—' }}</td>
+            <td class="nowrap">{{ r.phone or '—' }}</td>
+            <td class="nowrap">{{ r.amount or '—' }}</td>
+            <td>{{ r.payment_status or '—' }}</td>
+            <td><span class="badge status-{{ r.status }}">{{ r.status_title }}</span></td>
+            <td class="issues-cell">
+              {% if r.issues %}
+                {% for i in r.issues %}<span class="issue-line issue-{{ i.severity }}">{{ i.message }}</span>{% endfor %}
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

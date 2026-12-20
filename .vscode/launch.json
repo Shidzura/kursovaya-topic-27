@@ -1,0 +1,25 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Курсовая №27 — Flask",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "flask",
+      "args": [
+        "--app",
+        "app",
+        "run",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "5000"
+      ],
+      "env": {
+        "FLASK_DEBUG": "1"
+      },
+      "jinja": true,
+      "justMyCode": true
+    }
+  ]
+}

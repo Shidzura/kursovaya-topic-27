@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Вход — Контроль качества данных{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+  <div class="auth-card card">
+    <h1>Вход в систему</h1>
+    <p class="muted">Введите логин и пароль своей учётной записи.</p>
+    <form method="post" novalidate class="form">
+      {{ form.hidden_tag() }}
+      <div class="field">
+        {{ form.username.label }}
+        {{ form.username(autocomplete="username", autofocus=true) }}
+        {% for error in form.username.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </div>
+      <div class="field">
+        {{ form.password.label }}
+        {{ form.password(autocomplete="current-password") }}
+        {% for error in form.password.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </div>
+      <label class="checkbox">{{ form.remember() }} {{ form.remember.label.text }}</label>
+      {{ form.submit(class="btn btn-primary btn-block") }}
+    </form>
+    <p class="auth-alt">Нет аккаунта? <a href="{{ url_for('auth.register') }}">Зарегистрироваться</a></p>
+  </div>
+</section>
+{% endblock %}

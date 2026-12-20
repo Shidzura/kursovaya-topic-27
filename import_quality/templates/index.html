@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Главная — Контроль качества данных{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-text">
+    <span class="eyebrow">Тема №27 · Flask · Pandas · Chart.js</span>
+    <h1>Система импорта и контроля качества данных</h1>
+    <p>Загружайте CSV-файлы, находите ошибки и дубликаты до записи в базу, просматривайте предварительный просмотр и подтверждайте импорт. Отчёты о качестве данных строятся автоматически.</p>
+    {% if not current_user.is_authenticated %}
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="{{ url_for('auth.login') }}">Войти в систему</a>
+        <a class="btn btn-outline" href="{{ url_for('auth.register') }}">Создать аккаунт</a>
+      </div>
+      <p class="hint">Демо-доступ: <code>admin</code> / <code>admin12345</code> — администратор, <code>analyst</code> / <code>analyst12345</code> — аналитик.</p>
+    {% endif %}
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <div class="hero-card">
+      <div class="hero-card-row"><span class="dot dot-green"></span> Корректные строки <b>84%</b></div>
+      <div class="hero-card-row"><span class="dot dot-amber"></span> Предупреждения <b>9%</b></div>
+      <div class="hero-card-row"><span class="dot dot-red"></span> Ошибки <b>4%</b></div>
+      <div class="hero-card-row"><span class="dot dot-violet"></span> Дубликаты <b>3%</b></div>
+      <div class="hero-bar"><span style="width:84%"></span></div>
+    </div>
+  </div>
+</section>
+
+{% if current_user.is_authenticated %}
+<section class="stats-grid">
+  <div class="stat-card"><span class="stat-label">Сессий импорта</span><span class="stat-value">{{ stats.sessions }}</span></div>
+  <div class="stat-card"><span class="stat-label">Строк загружено</span><span class="stat-value">{{ stats.rows }}</span></div>
+  <div class="stat-card"><span class="stat-label">Ошибок и дубликатов</span><span class="stat-value stat-danger">{{ stats.problems }}</span></div>
+  <div class="stat-card"><span class="stat-label">Записей импортировано</span><span class="stat-value stat-success">{{ stats.imported }}</span></div>
+  <div class="stat-card"><span class="stat-label">Записей в реестре</span><span class="stat-value">{{ stats.records }}</span></div>
+</section>
+
+<section class="card upload-card">
+  <div class="card-head">
+    <div>
+      <h2>Загрузка CSV-файла</h2>
+      <p class="muted">Обязательные колонки: <code>Дата</code>, <code>Клиент</code>, <code>Сумма</code>. Дополнительно: <code>Телефон</code>, <code>Email</code>, <code>Статус</code>, <code>Категория</code>, <code>Менеджер</code>, <code>Комментарий</code>.</p>
+    </div>
+  </div>
+  <form method="post" action="{{ url_for('main.upload') }}" enctype="multipart/form-data" class="upload-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="file-drop" for="file">
+      <span class="file-drop-icon">CSV</span>
+      <span class="file-drop-text"><strong id="file-label">Выберите файл или перетащите его сюда</strong><small>Поддерживаются кодировки UTF-8 и Windows-1251, размер до 5 МБ</small></span>
+      <input type="file" id="file" name="file" accept=".csv,text/csv" required>
+    </label>
+    <button type="submit" class="btn btn-primary">Проверить файл</button>
+  </form>
+  <div class="sample-links">
+    <span class="muted">Демо-файлы:</span>
+    <a href="{{ url_for('main.sample_data', filename='operations_clean.csv') }}">operations_clean.csv</a>
+    <a href="{{ url_for('main.sample_data', filename='operations_problems.csv') }}">operations_problems.csv</a>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Последние импорты</h2>
+    <a class="link-more" href="{{ url_for('main.imports_list') }}">Все импорты →</a>
+  </div>
+  {% if recent %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>№</th><th>Файл</th><th>Статус</th><th>Строк</th><th>Ошибки</th><th>Дубликаты</th><th>Импортировано</th><th>Дата</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for s in recent %}
+            <tr>
+              <td>{{ s.id }}</td>
+              <td class="ellipsis" title="{{ s.filename }}">{{ s.filename }}</td>
+              <td><span class="badge status-{{ s.status }}">{{ s.status_title }}</span></td>
+              <td>{{ s.total_rows }}</td>
+              <td>{{ s.error_rows }}</td>
+              <td>{{ s.duplicate_rows }}</td>
+              <td>{{ s.imported_rows }}</td>
+              <td class="nowrap">{{ s.created_at.strftime('%d.%m.%Y %H:%M') if s.created_at else '—' }}</td>
+              <td><a class="link-more" href="{{ url_for('main.preview', session_id=s.id) }}">Открыть</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">Импортов пока нет. Загрузите первый CSV-файл, чтобы увидеть отчёт о качестве данных.</p>
+  {% endif %}
+</section>
+{% else %}
+<section class="features">
+  <div class="feature-card"><span class="feature-icon">1</span><h3>Загрузка CSV</h3><p>Чтение файла через pandas, автоопределение кодировки и разделителя, проверка обязательных колонок и ограничений размера.</p></div>
+  <div class="feature-card"><span class="feature-icon">2</span><h3>Проверка ошибок</h3><p>Даты, суммы, телефоны, email, статус оплаты. Ошибки блокируют строку, предупреждения — сигнализируют о рисках.</p></div>
+  <div class="feature-card"><span class="feature-icon">3</span><h3>Поиск дубликатов</h3><p>SHA-256 от нормализованных бизнес-полей строки: дубликаты внутри файла и совпадения с уже импортированными записями.</p></div>
+  <div class="feature-card"><span class="feature-icon">4</span><h3>Предпросмотр и импорт</h3><p>Построчный предпросмотр с замечаниями, подтверждение импорта администратором, идемпотентная запись в базу данных.</p></div>
+  <div class="feature-card"><span class="feature-icon">5</span><h3>Отчёты и графики</h3><p>Сводка по статусам строк и частоте ошибок, диаграммы Chart.js, выгрузка замечаний в CSV.</p></div>
+  <div class="feature-card"><span class="feature-icon">6</span><h3>Роли и REST API</h3><p>Администратор и аналитик, разграничение прав, CSRF-защита, JSON API с проверкой аутентификации и ролей.</p></div>
+</section>
+{% endif %}
+{% endblock %}

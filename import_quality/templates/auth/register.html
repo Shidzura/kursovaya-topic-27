@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Регистрация — Контроль качества данных{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+  <div class="auth-card card">
+    <h1>Регистрация</h1>
+    <p class="muted">Новым пользователям назначается роль «Аналитик»: они могут загружать и проверять файлы, но подтверждать импорт может только администратор.</p>
+    <form method="post" novalidate class="form">
+      {{ form.hidden_tag() }}
+      <div class="field">
+        {{ form.username.label }}
+        {{ form.username(autocomplete="username", autofocus=true) }}
+        {% for error in form.username.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </div>
+      <div class="field">
+        {{ form.email.label }}
+        {{ form.email(autocomplete="email", type="email") }}
+        {% for error in form.email.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </div>
+      <div class="field">
+        {{ form.password.label }}
+        {{ form.password(autocomplete="new-password") }}
+        {% for error in form.password.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </div>
+      <div class="field">
+        {{ form.password2.label }}
+        {{ form.password2(autocomplete="new-password") }}
+        {% for error in form.password2.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </div>
+      {{ form.submit(class="btn btn-primary btn-block") }}
+    </form>
+    <p class="auth-alt">Уже есть аккаунт? <a href="{{ url_for('auth.login') }}">Войти</a></p>
+  </div>
+</section>
+{% endblock %}

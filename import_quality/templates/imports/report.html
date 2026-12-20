@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Отчёт о качестве — {{ session.filename }}{% endblock %}
+{% block content %}
+{% set s = report.session %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{{ url_for('main.preview', session_id=session.id) }}">← Предпросмотр</a>
+    <h1>Отчёт о качестве данных</h1>
+    <p class="muted">{{ s.filename }} · сессия №{{ s.id }} · <span class="badge status-{{ s.status }}">{{ s.status_title }}</span></p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-outline" href="{{ url_for('main.export_errors', session_id=session.id) }}">Замечания CSV</a>
+    <button type="button" class="btn btn-outline" onclick="window.print()">Печать</button>
+  </div>
+</div>
+
+<section class="stats-grid stats-grid-6">
+  <div class="stat-card"><span class="stat-label">Всего строк</span><span class="stat-value">{{ s.total_rows }}</span></div>
+  <div class="stat-card"><span class="stat-label">Корректные</span><span class="stat-value stat-success">{{ s.valid_rows }}</span></div>
+  <div class="stat-card"><span class="stat-label">Предупреждения</span><span class="stat-value stat-warning">{{ s.warning_rows }}</span></div>
+  <div class="stat-card"><span class="stat-label">Ошибки</span><span class="stat-value stat-danger">{{ s.error_rows }}</span></div>
+  <div class="stat-card"><span class="stat-label">Дубликаты</span><span class="stat-value stat-violet">{{ s.duplicate_rows }}</span></div>
+  <div class="stat-card"><span class="stat-label">Импортировано</span><span class="stat-value">{{ s.imported_rows }}</span></div>
+</section>
+
+<section class="charts-grid">
+  <div class="card chart-card">
+    <div class="card-head"><h2>Распределение строк по статусам</h2></div>
+    <div class="chart-box"><canvas id="statusChart"></canvas></div>
+  </div>
+  <div class="card chart-card">
+    <div class="card-head"><h2>Частота замечаний по кодам</h2></div>
+    <div class="chart-box"><canvas id="issuesChart"></canvas></div>
+    <p class="muted chart-note" id="issuesEmpty" hidden>Замечаний нет — диаграмма пуста.</p>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Сводка по замечаниям</h2><span class="muted">Всего замечаний: {{ report.issues_total }}</span></div>
+  {% if report.issues %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Код</th><th>Поле</th><th>Тип</th><th>Сообщение</th><th>Строк</th><th>Доля</th></tr></thead>
+        <tbody>
+          {% for issue in report.issues %}
+            <tr>
+              <td><code>{{ issue.code }}</code></td>
+              <td>{{ issue.field }}</td>
+              <td><span class="badge severity-{{ issue.severity }}">{{ issue.severity_title }}</span></td>
+              <td>{{ issue.message }}</td>
+              <td><strong>{{ issue.count }}</strong></td>
+              <td>
+                {% if s.total_rows %}
+                  {{ '%.1f'|format(issue.count * 100 / s.total_rows) }}%
+                {% else %}—{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">Замечаний нет — все строки прошли проверку без ошибок и предупреждений.</p>
+  {% endif %}
+</section>
+
+{% if report.duplicates %}
+<section class="card">
+  <div class="card-head"><h2>Дубликаты</h2><span class="muted">Найдено: {{ report.duplicates|length }}</span></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Строка</th><th>Клиент</th><th>Тип дубликата</th><th>Совпадение</th></tr></thead>
+      <tbody>
+        {% for d in report.duplicates %}
+          <tr>
+            <td>{{ d.row_number }}</td>
+            <td>{{ d.client_name or '—' }}</td>
+            <td><span class="badge severity-duplicate">{{ d.reason_title }}</span></td>
+            <td>{% if d.reason == 'file' %}строка {{ d.existing_row_number }} файла{% else %}запись реестра №{{ d.existing_record_id }}{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="card-head"><h2>Сведения о сессии</h2></div>
+  <dl class="meta-list">
+    <dt>Файл</dt><dd>{{ s.filename }}</dd>
+    <dt>Контрольная сумма SHA-256</dt><dd><code class="hash">{{ s.checksum }}</code></dd>
+    <dt>Автор загрузки</dt><dd>{{ s.author }}</dd>
+    <dt>Создана</dt><dd>{{ s.created_at or '—' }}</dd>
+    <dt>Проверена</dt><dd>{{ s.validated_at or '—' }}</dd>
+    <dt>Импорт подтверждён</dt><dd>{{ s.committed_at or '—' }}</dd>
+    <dt>JSON API</dt><dd><a class="link-more" href="{{ url_for('api.api_report', session_id=session.id) }}">/api/imports/{{ session.id }}/report</a></dd>
+  </dl>
+</section>
+
+<script type="application/json" id="report-data">{{ report_json | safe }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/report.js') }}"></script>
+{% endblock %}

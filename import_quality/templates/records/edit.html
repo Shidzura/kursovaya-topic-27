@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Редактирование записи №{{ record.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{{ url_for('main.records') }}">← Реестр записей</a>
+    <h1>Редактирование записи №{{ record.id }}</h1>
+    <p class="muted">После сохранения контрольная сумма строки пересчитывается, чтобы поиск дубликатов оставался корректным.</p>
+  </div>
+</div>
+
+<section class="card narrow-card">
+  <form method="post" class="form" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="field">
+        <label for="client_name">Клиент *</label>
+        <input type="text" id="client_name" name="client_name" value="{{ form.client_name }}" maxlength="200" required>
+      </div>
+      <div class="field">
+        <label for="operation_date">Дата операции *</label>
+        <input type="date" id="operation_date" name="operation_date" value="{{ form.operation_date }}" required>
+      </div>
+      <div class="field">
+        <label for="amount">Сумма, сом *</label>
+        <input type="text" id="amount" name="amount" value="{{ form.amount }}" required>
+      </div>
+      <div class="field">
+        <label for="payment_status">Статус оплаты</label>
+        <input type="text" id="payment_status" name="payment_status" value="{{ form.payment_status }}" maxlength="50">
+      </div>
+      <div class="field">
+        <label for="phone">Телефон</label>
+        <input type="text" id="phone" name="phone" value="{{ form.phone }}" maxlength="50">
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="text" id="email" name="email" value="{{ form.email }}" maxlength="120">
+      </div>
+      <div class="field">
+        <label for="category">Категория</label>
+        <input type="text" id="category" name="category" value="{{ form.category }}" maxlength="100">
+      </div>
+      <div class="field">
+        <label for="manager">Менеджер</label>
+        <input type="text" id="manager" name="manager" value="{{ form.manager }}" maxlength="100">
+      </div>
+    </div>
+    <div class="field">
+      <label for="comment">Комментарий</label>
+      <textarea id="comment" name="comment" rows="3">{{ form.comment }}</textarea>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+      <a class="btn btn-outline" href="{{ url_for('main.records') }}">Отмена</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

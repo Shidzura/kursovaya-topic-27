@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Импорты — Контроль качества данных{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Сессии импорта</h1>
+    <p class="muted">Все загруженные файлы, результаты проверки и статус импорта.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('main.index') }}#upload">Загрузить файл</a>
+</div>
+
+<section class="card">
+  {% if sessions %}
+    <div class="table-wrap">
+      <table class="table table-compact">
+        <thead>
+          <tr>
+            <th>№</th><th>Файл</th><th>Статус</th><th>Автор</th>
+            <th>Всего</th><th>Корректно</th><th>Предупр.</th><th>Ошибки</th><th>Дубли</th><th>Импорт.</th>
+            <th>Создан</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in sessions %}
+            <tr>
+              <td>{{ s.id }}</td>
+              <td class="ellipsis" title="{{ s.filename }}">{{ s.filename }}</td>
+              <td><span class="badge status-{{ s.status }}">{{ s.status_title }}</span></td>
+              <td>{{ s.author.username if s.author else '—' }}</td>
+              <td>{{ s.total_rows }}</td>
+              <td>{{ s.valid_rows }}</td>
+              <td>{{ s.warning_rows }}</td>
+              <td>{{ s.error_rows }}</td>
+              <td>{{ s.duplicate_rows }}</td>
+              <td>{{ s.imported_rows }}</td>
+              <td class="nowrap">{{ s.created_at.strftime('%d.%m.%Y %H:%M') if s.created_at else '—' }}</td>
+              <td class="nowrap">
+                <a class="link-more" href="{{ url_for('main.preview', session_id=s.id) }}">Предпросмотр</a>
+                <a class="link-more" href="{{ url_for('main.report', session_id=s.id) }}">Отчёт</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">Сессий импорта пока нет.</p>
+  {% endif %}
+</section>
+{% endblock %}
